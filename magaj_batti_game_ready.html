@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101a33">
+<title>মগজ বাতি — Brain Game</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap');
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:22px 14px;background:radial-gradient(circle at 15% 5%,#263d68 0,#101a33 45%,#0a1022 100%);color:#f4f7ff;font-family:'Hind Siliguri',sans-serif;display:grid;place-items:center}
+main{width:min(100%,440px);background:rgba(23,36,65,.94);border:1px solid #34496f;border-radius:25px;padding:22px;box-shadow:0 22px 70px #0008}
+header{text-align:center;margin-bottom:14px}h1{font-size:2rem;margin:0;color:#ffd166}header p{margin:3px 0 0;color:#b9c8e3;font-size:.95rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:17px 0}.stat{background:#0e1930;border:1px solid #2c4168;border-radius:12px;padding:8px 3px;text-align:center}.stat small{display:block;color:#91a6ca;font-size:.75rem}.stat strong{font-size:1rem}
+#q{min-height:104px;border-radius:17px;background:#0e1930;border:1px solid #2c4168;display:grid;place-items:center;text-align:center;padding:15px;font-size:1.35rem;font-weight:600;line-height:1.5;margin-bottom:15px}
+#sub{font-size:.9rem;color:#a9bbdc;text-align:center;min-height:25px;margin:0 0 9px}
+#answers{display:grid;grid-template-columns:repeat(var(--n,2),1fr);gap:10px}
+button{font:600 1.12rem 'Hind Siliguri',sans-serif;border:0;border-radius:13px;padding:13px 10px;background:#28558e;color:white;cursor:pointer;box-shadow:0 4px 0 #17375e;transition:transform .08s,filter .15s}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #17375e}button:disabled{opacity:.65;cursor:default}
+.tile{aspect-ratio:1;padding:0;border-radius:50%;background:#314565;box-shadow:inset 0 3px 9px #0005}.tile.on{background:#ffd166;box-shadow:0 0 22px #ffd166aa,inset 0 2px 5px #fff8}
+.primary{background:#e99b25;color:#1c2333;box-shadow:0 4px 0 #a96712}.wide{grid-column:1/-1}
+.note{text-align:center;color:#8197bb;font-size:.8rem;margin:18px 0 0}
+@media(max-width:360px){main{padding:16px}.stats{gap:5px}.stat strong{font-size:.9rem}#q{font-size:1.2rem}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>💡 মগজ বাতি</h1><p>স্মৃতি • হিসাব • প্যাটার্ন</p></header>
+<section class="stats">
+ <div class="stat"><small>লেভেল</small><strong id="level">১</strong></div>
+ <div class="stat"><small>স্কোর</small><strong id="score">০</strong></div>
+ <div class="stat"><small>জীবন</small><strong id="lives">❤️❤️❤️</strong></div>
+ <div class="stat"><small>সেরা</small><strong id="best">০</strong></div>
+</section>
+<div id="q" aria-live="polite">মগজের ব্যায়াম শুরু করতে নিচের বাটনে চাপ দিন।</div>
+<p id="sub">প্রতি সঠিক উত্তরে লেভেল বাড়বে। ভুল করলে জীবন কমবে।</p>
+<div id="answers" style="--n:1"><button class="primary wide" id="start">খেলা শুরু করুন</button></div>
+<p class="note">তিন ধরনের চ্যালেঞ্জ • যতদূর পারেন এগিয়ে যান</p>
+</main>
+<script>
+const $=id=>document.getElementById(id),q=$('q'),a=$('answers'),sub=$('sub');
+let level=1,score=0,lives=3,turn=0,best=0,locked=false;
+try{best=Number(localStorage.getItem('magajBattiBest'))||0}catch(e){}
+const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+const rand=n=>Math.floor(Math.random()*n);
+function stats(){$('level').textContent=bn(level);$('score').textContent=bn(score);$('lives').textContent='❤️'.repeat(lives);$('best').textContent=bn(best)}
+function button(label,fn,cls=''){let b=document.createElement('button');b.textContent=label;b.className=cls;b.onclick=()=>{if(!locked)fn(b)};a.appendChild(b);return b}
+function start(){level=1;score=0;lives=3;turn=0;locked=false;next()}
+function next(){locked=false;a.innerHTML='';stats();sub.textContent='';[memory,math,pattern][turn++%3]()}
+function finish(ok,wrongText='ভুল হয়েছে!'){
+ if(locked)return;locked=true;
+ [...a.children].forEach(b=>b.disabled=true);
+ if(ok){score+=level*10;level++;q.textContent='দারুণ! সঠিক উত্তর। 🎉';sub.textContent='পরের চ্যালেঞ্জের জন্য প্রস্তুত হন।'}
+ else{lives--;level=Math.max(1,level-1);q.textContent=wrongText;sub.textContent='আরেকটু মনোযোগ দিন।'}
+ if(score>best){best=score;try{localStorage.setItem('magajBattiBest',best)}catch(e){}}
+ stats();setTimeout(()=>{if(lives>0)next();else gameOver()},1100)
+}
+function gameOver(){a.innerHTML='';a.style.setProperty('--n',1);q.textContent='খেলা শেষ! আপনার স্কোর: '+bn(score);sub.textContent='সেরা স্কোর: '+bn(best);button('আবার খেলুন',start,'primary wide')}
+function memory(){
+ const size=level<5?3:4,count=Math.min(2+Math.ceil(level/2),8),chosen=new Set();
+ while(chosen.size<count)chosen.add(rand(size*size));
+ q.textContent='জ্বলে ওঠা বাতিগুলো মনে রাখুন';sub.textContent='একটু পর বাতিগুলো নিভে যাবে।';
+ a.style.setProperty('--n',size);
+ const tiles=Array.from({length:size*size},(_,i)=>button('',()=>{if(!ready)return;if(!chosen.has(i)){chosen.forEach(x=>tiles[x].classList.add('on'));finish(false,'ভুল বাতি! সঠিক বাতিগুলো দেখুন।');return}if(tiles[i].classList.contains('on'))return;tiles[i].classList.add('on');if(++found===count)finish(true)},'tile'));
+ let ready=false,found=0;chosen.forEach(i=>tiles[i].classList.add('on'));
+ setTimeout(()=>{if(locked)return;tiles.forEach(t=>t.classList.remove('on'));ready=true;q.textContent='এবার মনে রাখা বাতিগুলো চাপুন';sub.textContent=`মোট ${bn(count)}টি বাতি বাছুন।`},1500);
+}
+function choices(answer){let opts=new Set([answer]);while(opts.size<4){let v=answer+rand(15)-7;if(v>=0)opts.add(v)}a.style.setProperty('--n',2);[...opts].sort(()=>Math.random()-.5).forEach(v=>button(bn(v),()=>finish(v===answer,'সঠিক উত্তর: '+bn(answer))))}
+function math(){let x=rand(8+level*4)+2,y=rand(8+level*3)+2,z=rand(9)+2;if(level<4){q.textContent=`${bn(x)} + ${bn(y)} = কত?`;choices(x+y)}else{q.textContent=`${bn(x)} + ${bn(y)} × ${bn(z)} = কত?`;choices(x+y*z)}}
+function pattern(){let s=rand(9)+1,d=rand(3+level)+2,seq=Array.from({length:5},(_,i)=>level<4?s+d*i:s+d*i+i*(i-1)/2);q.textContent=`পরের সংখ্যাটি কত? ${seq.slice(0,4).map(bn).join(', ')}, ?`;choices(seq[4])}
+$('start').onclick=start;stats();
+</script>
+</body>
+</html>
